@@ -8,7 +8,10 @@ export const BOOK_CATEGORIES = [
   'Biography',
   'Non-Fiction',
   'Business',
-  'finance'
+  'finance',
+ 'Sivile services',
+        'Beauty'
+        
 ];
 
 export const SORT_OPTIONS = [
