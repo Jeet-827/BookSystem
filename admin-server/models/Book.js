@@ -58,7 +58,10 @@ const bookSchema = new mongoose.Schema(
         'Mystery',
         'Romance',
         'Business',
-        'finance'
+        'finance',
+        'Sivile services',
+        'Beauty'
+        
       ],
     },
     rating: {
