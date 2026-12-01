@@ -60,8 +60,7 @@ const bookSchema = new mongoose.Schema(
         'Sivile services',
         'Beauty',
         'yoga',
-        'journary '
-        
+        'journary'
       ],
     },
     rating: {
