@@ -58,7 +58,9 @@ const bookSchema = new mongoose.Schema(
         'Mystery',
         'Romance',
         'Sivile services',
-        'Beauty'
+        'Beauty',
+        'yoga',
+        'journary '
         
       ],
     },
