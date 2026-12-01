@@ -10,7 +10,10 @@ export const BOOK_CATEGORIES = [
   'Business',
   'finance',
  'Sivile services',
-        'Beauty'
+        'Beauty',
+        'yoga',
+        'journary '
+        
         
 ];
 
