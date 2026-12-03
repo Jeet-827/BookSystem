@@ -61,7 +61,8 @@ const bookSchema = new mongoose.Schema(
         'Beauty',
         'yoga',
         'journary ',
-        'finance'
+        'finance',
+        'Business'
         
       ],
     },
