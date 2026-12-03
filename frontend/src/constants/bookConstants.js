@@ -13,7 +13,8 @@ export const BOOK_CATEGORIES = [
   'Beauty',
   'yoga',
   'journary ',
-  'kids'
+  'kids',
+  'sociascnice'
       
 ];
 
