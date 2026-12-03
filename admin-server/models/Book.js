@@ -45,26 +45,8 @@ const bookSchema = new mongoose.Schema(
     },
     category: {
       type: String,
-      required: true,
-      enum: [
-        'Fiction',
-        'Non-Fiction',
-        'Science',
-        'Technology',
-        'History',
-        'Biography',
-        'Self-Help',
-        'Children',
-        'Mystery',
-        'Romance',
-        'Sivile services',
-        'Beauty',
-        'yoga',
-        'journary',
-           'finance',
-        'Business',
-        'kids'
-      ],
+      required: true
+      
     },
     rating: {
       type: Number,
