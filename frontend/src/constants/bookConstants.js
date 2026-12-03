@@ -9,13 +9,12 @@ export const BOOK_CATEGORIES = [
   'Non-Fiction',
   'Business',
   'finance',
- 'Sivile services',
-        'Beauty',
-        'yoga',
-        'journary ',
+  'Sivile services',
+  'Beauty',
+  'yoga',
+  'journary ',
   'kids'
-        
-        
+      
 ];
 
 export const SORT_OPTIONS = [
