@@ -17,7 +17,13 @@ const CATEGORIES = [
   'Biography',
   'Non-Fiction',
   'Business',
-  'finance'
+  'finance',
+  'Sivile services',
+  'Beauty',
+  'yoga',
+  'journary ',
+  'kids',
+  'sociascnice'
 ];
 
 // Memoized Filter Sidebar Component
