@@ -316,10 +316,7 @@ if (!isTesting) {
           logger.info(`Bootstrapped initial admin account (${adminEmail}). Remove ADMIN_DEFAULT_PASSWORD from env after first login.`);
         }
       }
-      // else: admin(s) already exist — do NOT touch passwords.
-
-      // Seed sample orders for demo stats (only when no orders exist)
-      await seedSampleOrdersIfEmpty();
+    
     } catch (e) {
       logger.warn(`Auto-seeding skipped: ${e.message}`);
     }
