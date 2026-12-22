@@ -23,7 +23,6 @@ import { sampleBooks } from './data/sampleBooks.js';
 import { samplePosters } from './data/samplePosters.js';  // M-08 fix: was missing
 import { errorHandler } from './middleware/errorHandler.js';
 import querySanitizer from './middleware/querySanitizer.js';
-import { seedSampleOrdersIfEmpty } from './data/sampleOrders.js';
 import logger from './utils/logger.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
