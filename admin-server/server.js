@@ -18,7 +18,6 @@ import { handleOAuthCallback } from './controllers/adminUploadController.js';
 import Admin from './models/Admin.js';
 import querySanitizer from './middleware/querySanitizer.js';
 import cookieParser from 'cookie-parser';
-import { seedSampleOrdersIfEmpty } from './data/sampleOrders.js';
 import logger from './utils/logger.js';
 
 const app = express();
@@ -232,8 +231,6 @@ if (!isTesting) {
         }
       }
 
-      // Auto-seed sample digital orders if database has no orders yet (powers sales revenue & orders tab)
-      await seedSampleOrdersIfEmpty();
     } catch (seedErr) {
       logger.error(`[Admin Server] Admin auto-sync notice: ${seedErr.message}`);
     }
