@@ -18,7 +18,7 @@ const CATEGORIES = [
   'Non-Fiction',
   'Business',
   'finance',
-  'Sivile services',
+  'civil services',
   'Beauty',
   'yoga',
   'journary ',
