@@ -44,19 +44,7 @@ const Footer = memo(() => {
             </div>
           </div>
 
-          <div className="flex items-center gap-3.5">
-            <div className="p-2.5 bg-white/5 rounded-lg border border-gray-800">
-              <RotateCcw size={22} className="text-amber-400" />
-            </div>
-            <div>
-              <h5 className="text-sm font-bold text-white">
-                24-Hour Refund Policy
-              </h5>
-              <p className="text-xs text-gray-400">
-                Guaranteed reader satisfaction
-              </p>
-            </div>
-          </div>
+       
 
           <div className="flex items-center gap-3.5">
             <div className="p-2.5 bg-white/5 rounded-lg border border-gray-800">
