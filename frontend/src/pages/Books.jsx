@@ -6,25 +6,7 @@ import BookCard from '../components/BookCard';
 import MoonLoader from '../components/MoonLoader';
 import { SlidersHorizontal, RotateCcw, X, Filter, AlertCircle, RefreshCw } from 'lucide-react';
 import SEOHead from '../components/SEOHead';
-
-const CATEGORIES = [
-  'All',
-  'Fiction',
-  'Self-Help',
-  'Technology',
-  'History',
-  'Science',
-  'Biography',
-  'Non-Fiction',
-  'Business',
-  'finance',
-  'Civil Services',
-  'Beauty',
-  'yoga',
-  'journary ',
-  'kids',
-  'sociascnice'
-];
+import { BOOK_CATEGORIES as CATEGORIES } from '../constants/bookConstants';
 
 // Memoized Filter Sidebar Component
 const FilterSection = memo(

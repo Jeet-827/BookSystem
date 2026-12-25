@@ -19,20 +19,7 @@ import {
   BookOpen,
   Tag,
 } from 'lucide-react';
-
-const CATEGORIES = [
-  'All',
-  'Fiction',
-  'Self-Help',
-  'Technology',
-  'History',
-  'Science',
-  'Biography',
-  'Non-Fiction',
-  'Mystery',
-  'Romance',
-  'Children',
-];
+import { BOOK_CATEGORIES as CATEGORIES } from '../constants/bookConstants';
 
 const THEME_MAP = {
   blue: {
