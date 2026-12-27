@@ -194,7 +194,7 @@ const Books = () => {
     <>
       <SEOHead
         title="Browse eBooks – Fiction, Technology, Self-Help & More"
-        description="Browse 10,000+ digital eBooks on redkitindia. Instant download PDF & EPUB books across Fiction, Technology, Self-Help, History, Science and more. DRM-free, read offline."
+        description="Browse 130+ digital eBooks on redkitindia. Instant download PDF & EPUB books across Fiction, Technology, Self-Help, History, Science and more. DRM-free, read offline."
         canonical="/books"
         ogType="website"
         structuredData={{

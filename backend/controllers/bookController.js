@@ -80,7 +80,7 @@ export const getAllBooks = asyncHandler(async (req, res) => {
 
   const [total, books] = await Promise.all([
     Book.countDocuments(query),
-    Book.find(query).select('-downloadUrl').sort(sortBy).skip(skip).limit(perPage).lean(),
+    Book.find(query).select('-downloadUrl -description -sampleChapter -__v').sort(sortBy).skip(skip).limit(perPage).lean(),
   ]);
 
   res.json({
@@ -107,7 +107,7 @@ export const getBookById = asyncHandler(async (req, res) => {
 // @route   GET /api/books/featured
 // @access  Public
 export const getFeaturedBooks = asyncHandler(async (req, res) => {
-  const books = await Book.find({ isFeatured: true }).select('-downloadUrl').limit(8).lean();
+  const books = await Book.find({ isFeatured: true }).select('-downloadUrl -description -sampleChapter -__v').limit(8).lean();
   res.json({ success: true, books });
 });
 
@@ -115,7 +115,7 @@ export const getFeaturedBooks = asyncHandler(async (req, res) => {
 // @route   GET /api/books/bestsellers
 // @access  Public
 export const getBestsellers = asyncHandler(async (req, res) => {
-  const books = await Book.find({ isBestseller: true }).select('-downloadUrl').limit(8).lean();
+  const books = await Book.find({ isBestseller: true }).select('-downloadUrl -description -sampleChapter -__v').limit(8).lean();
   res.json({ success: true, books });
 });
 

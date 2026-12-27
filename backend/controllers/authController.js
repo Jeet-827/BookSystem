@@ -387,3 +387,97 @@ export const resetPassword = asyncHandler(async (req, res) => {
     message: 'Password has been reset successfully. You can now log in with your new password.',
   });
 });
+
+// @desc    Send 6-digit email OTP for quick guest checkout
+// @route   POST /api/auth/guest-otp
+// @access  Public
+export const sendGuestCheckoutOtp = asyncHandler(async (req, res) => {
+  const { name, email } = req.body;
+  if (!email) {
+    return res.status(400).json({ success: false, message: 'Email address is required' });
+  }
+
+  const safeEmail = sanitizeEmail(email);
+  const emailValidation = validateGenuineEmail(safeEmail);
+  if (!emailValidation.isValid) {
+    return res.status(400).json({ success: false, message: emailValidation.message });
+  }
+
+  const existingAdmin = await Admin.findOne({ email: safeEmail });
+  if (existingAdmin) {
+    return res.status(403).json({ success: false, message: 'Please log in via the admin portal' });
+  }
+
+  let user = await User.findOne({ email: safeEmail });
+  if (!user) {
+    const cleanName = String(name || safeEmail.split('@')[0]).trim() || 'Reader';
+    const randomPassword = crypto.randomBytes(24).toString('hex');
+    user = await User.create({
+      name: cleanName,
+      email: safeEmail,
+      password: randomPassword,
+    });
+  } else if (name && String(name).trim() && !user.name) {
+    user.name = String(name).trim();
+  }
+
+  const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+  user.resetPasswordToken = hashToken(otpCode);
+  user.resetPasswordExpires = new Date(Date.now() + 15 * 60 * 1000);
+  await user.save();
+
+  await sendPasswordResetEmail(user.email, otpCode, user.name || 'Reader');
+
+  res.json({
+    success: true,
+    message: `Verification code sent to ${user.email}`,
+    ...(process.env.NODE_ENV !== 'production' || !process.env.SMTP_USER ? { otpCode } : {}),
+  });
+});
+
+// @desc    Verify guest checkout OTP and start authenticated session
+// @route   POST /api/auth/verify-guest-otp
+// @access  Public
+export const verifyGuestCheckoutOtp = asyncHandler(async (req, res) => {
+  const { email, otpCode } = req.body;
+  if (!email || !otpCode) {
+    return res.status(400).json({ success: false, message: 'Email and verification code are required' });
+  }
+
+  const safeEmail = sanitizeEmail(email);
+  const tokenHash = hashToken(String(otpCode).trim());
+
+  const user = await User.findOne({
+    email: safeEmail,
+    resetPasswordToken: tokenHash,
+    resetPasswordExpires: { $gt: new Date() },
+  });
+
+  if (!user) {
+    return res.status(400).json({ success: false, message: 'Invalid or expired verification code' });
+  }
+
+  user.resetPasswordToken = undefined;
+  user.resetPasswordExpires = undefined;
+  await user.save();
+
+  const accessToken = generateAccessToken(user._id);
+  const refreshToken = generateRefreshToken(user._id);
+
+  await RefreshSession.create({
+    user: user._id,
+    tokenHash: hashToken(refreshToken),
+    expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+    userAgent: req.get('User-Agent') || '',
+    ipAddress: req.ip || '',
+  });
+
+  setCookies(res, accessToken, refreshToken);
+
+  res.json({
+    success: true,
+    accessToken,
+    refreshToken,
+    user: formatUser(user),
+  });
+});

@@ -82,11 +82,19 @@ const BookCard = memo(({ book }) => {
 
           {/* Rating Badge */}
           <div className="inline-flex items-center gap-1 bg-black text-white text-xs font-bold px-2 py-0.5 rounded w-fit mb-3">
-            <span>{book.rating || 4.5}</span>
-            <Star size={11} className="fill-amber-400 stroke-amber-400" />
-            <span className="opacity-70 text-[10px]">
-              ({(book.reviewCount || 100).toLocaleString()})
-            </span>
+            {book.rating > 0 ? (
+              <>
+                <span>{Number(book.rating).toFixed(1)}</span>
+                <Star size={11} className="fill-amber-400 stroke-amber-400" />
+                {book.reviewCount > 0 && (
+                  <span className="opacity-70 text-[10px]">
+                    ({book.reviewCount.toLocaleString()})
+                  </span>
+                )}
+              </>
+            ) : (
+              <span className="text-[10px] uppercase tracking-wider">New Release</span>
+            )}
           </div>
 
           {/* Pricing */}

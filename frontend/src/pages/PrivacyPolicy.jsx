@@ -37,10 +37,10 @@ const PrivacyPolicy = () => (
           <p>We use Razorpay for payment processing, Google Drive for file storage, and ImageKit for image delivery. Each of these services has its own privacy policy.</p>
         </Section>
         <Section title="6. Your Rights">
-          <p>You have the right to access, correct, or delete your personal data. To exercise these rights, contact us at support@redkitindia.com.</p>
+          <p>You have the right to access, correct, or delete your personal data. To exercise these rights, contact us at redkitindia@gmail.com.</p>
         </Section>
         <Section title="7. Contact">
-          <p>For privacy-related queries, email us at: <strong>support@redkitindia.com</strong></p>
+          <p>For privacy-related queries, email us at: <strong>redkitindia@gmail.com</strong></p>
         </Section>
       </div>
     </div>

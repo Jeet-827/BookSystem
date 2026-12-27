@@ -16,7 +16,7 @@ const ContactUs = () => (
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
         {[
-          { icon: Mail, title: 'Email Support', info: 'support@redkitindia.com', sub: 'We reply within 24 hours' },
+          { icon: Mail, title: 'Email Support', info: 'redkitindia@gmail.com', sub: 'We reply within 24 hours' },
           { icon: MessageCircle, title: 'Live Chat', info: 'Available on site', sub: 'Mon–Sat, 9 AM – 8 PM IST' },
           { icon: Clock, title: 'Support Hours', info: 'Mon – Sat', sub: '9:00 AM – 8:00 PM IST' },
         ].map(({ icon: Icon, title, info, sub }) => (

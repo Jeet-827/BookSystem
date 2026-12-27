@@ -69,7 +69,7 @@ const THEME_MAP = {
 const Home = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { featuredBooks, bestsellers, loading } = useSelector((state) => state.books);
+  const { featuredBooks, bestsellers, totalBooks, loading } = useSelector((state) => state.books);
   const [posters, setPosters] = useState([]);
 
   useEffect(() => {
@@ -102,7 +102,7 @@ const Home = () => {
     <>
       <SEOHead
         title={null}
-        description="redkitindia — India's premier online digital bookstore. Instant PDF & EPUB eBook downloads, DRM-free offline reading, 10,000+ titles, 24-hour refund guarantee."
+        description="redkitindia — India's premier online digital bookstore. Instant PDF & EPUB eBook downloads, DRM-free offline reading, 130+ titles, 24-hour refund guarantee."
         canonical="/"
         ogType="website"
         structuredData={{
@@ -203,7 +203,9 @@ const Home = () => {
               {/* Quick Stats */}
               <div className="grid grid-cols-3 gap-4 pt-6 border-t border-gray-800 text-center lg:text-left">
                 <div>
-                  <h4 className="text-xl sm:text-2xl font-extrabold text-white font-display">10,000+</h4>
+                  <h4 className="text-xl sm:text-2xl font-extrabold text-white font-display">
+                    {totalBooks > 0 ? `${totalBooks}+` : '130+'}
+                  </h4>
                   <p className="text-xs text-gray-400">Digital Titles</p>
                 </div>
                 <div>
@@ -421,10 +423,10 @@ const Home = () => {
             </div>
             <div>
               <h3 className="text-base sm:text-lg font-extrabold font-display">
-                Digital Launch Promo: Flat 20% OFF With Code <span className="text-amber-400 font-mono">READMORE</span>
+                Digital Launch Promo: Flat 20% OFF With Code <span className="text-amber-400 font-mono">BOOK20</span>
               </h3>
               <p className="text-xs text-gray-400">
-                Unlock instant PDF & EPUB downloads with simulated payment (Card, UPI, NetBanking, Wallet).
+                Unlock instant PDF & EPUB downloads with secure Razorpay checkout (Card, UPI, NetBanking, Wallet).
               </p>
             </div>
           </div>
@@ -524,7 +526,7 @@ const Home = () => {
               { name: 'Science & Nature', query: 'Science', desc: 'Physics, cosmology, biology, and scientific thought' },
               { name: 'Biography & Memoirs', query: 'Biography', desc: 'Inspirational journeys of world leaders and innovators' },
               { name: 'Non-Fiction & Essays', query: 'Non-Fiction', desc: 'Philosophy, economics, society, and ideas' },
-              { name: 'All Digital eBooks', query: 'All', desc: 'Browse the entire 10,000+ title catalog' },
+              { name: 'All Digital eBooks', query: 'All', desc: 'Browse the entire digital eBook catalog' },
             ].map((item) => (
               <Link
                 key={item.name}

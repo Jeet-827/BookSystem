@@ -2,6 +2,7 @@ import { createSlice } from '@reduxjs/toolkit';
 
 const initialState = {
   items: [],
+  couponCode: '',
 };
 
 const cartSlice = createSlice({
@@ -54,6 +55,15 @@ const cartSlice = createSlice({
 
     clearCart: (state) => {
       state.items = [];
+      state.couponCode = '';
+    },
+
+    applyCartCoupon: (state, action) => {
+      state.couponCode = String(action.payload || '').trim().toUpperCase();
+    },
+
+    removeCartCoupon: (state) => {
+      state.couponCode = '';
     },
   },
 });
@@ -63,10 +73,13 @@ export const {
   removeFromCart,
   updateQuantity,
   clearCart,
+  applyCartCoupon,
+  removeCartCoupon,
 } = cartSlice.actions;
 
 // Selectors
 export const selectCartItems = (state) => state.cart.items;
+export const selectCartCoupon = (state) => state.cart.couponCode || '';
 export const selectCartCount = (state) =>
   state.cart.items.reduce((total, item) => total + item.quantity, 0);
 export const selectCartSubtotal = (state) =>

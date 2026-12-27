@@ -29,7 +29,7 @@ const AboutUs = () => (
           to your device in seconds. No shipping delays, no plastic waste, no waiting.
         </p>
         <p className="text-sm text-gray-600 leading-relaxed">
-          We curate over 10,000 DRM-free PDF and EPUB titles across Fiction, Self-Help, Technology, History, Science, 
+          We curate 130+ DRM-free PDF and EPUB titles across Fiction, Self-Help, Technology, History, Science, 
           Biography, and more — all available for instant download the moment your payment is confirmed.
         </p>
       </section>

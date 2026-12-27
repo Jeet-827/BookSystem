@@ -8,6 +8,8 @@ import {
   changePassword,
   forgotPassword,
   resetPassword,
+  sendGuestCheckoutOtp,
+  verifyGuestCheckoutOtp,
 } from '../controllers/authController.js';
 import { protect } from '../middleware/authMiddleware.js';
 import { validateRegister, validateLogin } from '../middleware/validateAuth.js';
@@ -20,6 +22,8 @@ router.post('/refresh', refreshToken);
 router.post('/logout', logout);
 router.post('/forgot-password', forgotPassword);
 router.post('/reset-password', resetPassword);
+router.post('/guest-otp', sendGuestCheckoutOtp);
+router.post('/verify-guest-otp', verifyGuestCheckoutOtp);
 router.get('/me', protect, getMe);
 router.put('/change-password', protect, changePassword);
 router.post('/change-password', protect, changePassword);

@@ -14,7 +14,7 @@ const Footer = memo(() => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
         {/* Trust Badges */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6 pb-10 border-b border-gray-800">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pb-10 border-b border-gray-800">
 
           <div className="flex items-center gap-3.5">
             <div className="p-2.5 bg-white/5 rounded-lg border border-gray-800">
@@ -216,9 +216,12 @@ const Footer = memo(() => {
             © {new Date().getFullYear()} redkitindia, Inc. Instant digital downloads.
           </p>
 
-          <p>
+          <a
+            href="mailto:redkitindia@gmail.com"
+            className="hover:text-white transition-colors"
+          >
             redkitindia@gmail.com
-          </p>
+          </a>
 
         </div>
 
