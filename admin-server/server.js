@@ -29,49 +29,28 @@ const app = express();
 
 app.set('trust proxy', 1);
 
-
-
-app.use(
-    helmet({
-        crossOriginResourcePolicy: {
-            policy: 'cross-origin'
-        },
-        crossOriginOpenerPolicy: {
-            policy: 'same-origin-allow-popups'
-        },
-        xContentTypeOptions: true,
-        xFrameOptions: {
-            action: 'sameorigin'
-        },
-        referrerPolicy: {
-            policy: 'strict-origin-when-cross-origin'
-        },
-        hidePoweredBy: true
-    })
-);
-
-
+// ========================================
+// 1. CORS CONFIGURATION
+// ========================================
 
 const allowedOrigins = [
-  
-
-  'https://www.redkitindia.com',
+    'https://www.redkitindia.com',
     'https://redkitindia.com',
-
     process.env.CLIENT_URL,
     process.env.ADMIN_CLIENT_URL
 ]
     .filter(Boolean)
-    .map(origin => origin.replace(/\/$/, ''));
+    .map(origin => origin.trim().replace(/\/+$/, ''));
 
 const corsOptions = {
     origin: (origin, callback) => {
 
-        // Allow requests without an Origin header
+        // Allow requests without Origin
         if (!origin) {
             return callback(null, true);
         }
 
+        // Exact allowed origins
         if (allowedOrigins.includes(origin)) {
             return callback(null, true);
         }
@@ -82,16 +61,20 @@ const corsOptions = {
             const isAllowed =
                 hostname === 'redkitindia.com' ||
                 hostname.endsWith('.redkitindia.com') ||
-                (process.env.NODE_ENV !== 'production' &&
-                    (hostname === 'localhost' ||
-                     hostname === '127.0.0.1'));
+                (
+                    process.env.NODE_ENV !== 'production' &&
+                    (
+                        hostname === 'localhost' ||
+                        hostname === '127.0.0.1'
+                    )
+                );
 
             if (isAllowed) {
                 return callback(null, true);
             }
 
         } catch (error) {
-            return callback(new Error('Invalid origin'));
+            return callback(new Error('Invalid CORS origin'));
         }
 
         return callback(
@@ -112,16 +95,48 @@ const corsOptions = {
 
     allowedHeaders: [
         'Content-Type',
-        'Authorization'
+        'Authorization',
+        'x-refresh-token'
     ],
 
-    optionsSuccessStatus: 204
+    optionsSuccessStatus: 204,
+    maxAge: 86400
 };
 
-
+// CORS must be before routes and rate limiters
 app.use(cors(corsOptions));
 
+// ========================================
+// 2. SECURITY HEADERS
+// ========================================
 
+app.use(
+    helmet({
+        crossOriginResourcePolicy: {
+            policy: 'cross-origin'
+        },
+
+        crossOriginOpenerPolicy: {
+            policy: 'same-origin-allow-popups'
+        },
+
+        xContentTypeOptions: true,
+
+        xFrameOptions: {
+            action: 'sameorigin'
+        },
+
+        referrerPolicy: {
+            policy: 'strict-origin-when-cross-origin'
+        },
+
+        hidePoweredBy: true
+    })
+);
+
+// ========================================
+// 3. BODY PARSING
+// ========================================
 
 app.use(express.json({
     limit: '50mb'
@@ -134,7 +149,9 @@ app.use(express.urlencoded({
 
 app.use(cookieParser());
 
-
+// ========================================
+// 4. DATA SECURITY
+// ========================================
 
 app.use(
     mongoSanitize({
@@ -145,6 +162,10 @@ app.use(
 app.use(hpp());
 
 app.use(querySanitizer);
+
+// ========================================
+// 5. RATE LIMITING
+// ========================================
 
 const apiLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -158,7 +179,6 @@ const apiLimiter = rateLimit({
     standardHeaders: true,
     legacyHeaders: false,
 
-    // Never rate-limit CORS preflight
     skip: (req) => req.method === 'OPTIONS'
 });
 
@@ -212,7 +232,9 @@ app.use(
     refreshLimiter
 );
 
-
+// ========================================
+// 6. ADMIN ROUTES
+// ========================================
 
 app.use('/api/admin/auth', adminAuthRoutes);
 
@@ -234,14 +256,18 @@ app.use('/api/upload', adminUploadRoutes);
 
 app.use('/api/drive', adminUploadRoutes);
 
-
+// ========================================
+// 7. OAUTH CALLBACK
+// ========================================
 
 app.get(
     '/api/v1/callback',
     handleOAuthCallback
 );
 
-
+// ========================================
+// 8. HEALTH CHECK
+// ========================================
 
 app.get('/', (req, res) => {
     res.json({
@@ -254,7 +280,6 @@ app.get('/', (req, res) => {
         timestamp: new Date().toISOString()
     });
 });
-
 
 app.get('/api/health', (req, res) => {
     res.json({
@@ -274,6 +299,9 @@ app.get('/api/admin/health', (req, res) => {
     });
 });
 
+// ========================================
+// 9. 404 HANDLER
+// ========================================
 
 app.use((req, res) => {
     res.status(404).json({
@@ -282,6 +310,9 @@ app.use((req, res) => {
     });
 });
 
+// ========================================
+// 10. GLOBAL ERROR HANDLER
+// ========================================
 
 app.use((err, req, res, next) => {
 
@@ -301,7 +332,9 @@ app.use((err, req, res, next) => {
     });
 });
 
-
+// ========================================
+// 11. SERVER START
+// ========================================
 
 const isTesting =
     process.env.NODE_ENV === 'test' ||
@@ -310,51 +343,6 @@ const isTesting =
 let server;
 
 if (!isTesting) {
-
-    connectDB().then(async () => {
-
-        try {
-
-            const adminCount = await Admin.countDocuments();
-
-            if (adminCount === 0) {
-
-                const email = process.env.ADMIN_DEFAULT_EMAIL;
-                const password = process.env.ADMIN_DEFAULT_PASSWORD;
-
-                if (!email || !password) {
-
-                    logger.warn(
-                        'No admin account exists and default credentials are missing.'
-                    );
-
-                } else {
-
-                    await Admin.create({
-                        name: 'System Administrator',
-                        email,
-                        password,
-                        role: 'admin',
-                        isActive: true
-                    });
-
-                    logger.info(
-                        `Default administrator created: ${email}`
-                    );
-                }
-            }
-
-        } catch (error) {
-
-            logger.error(
-                `Admin auto-sync error: ${error.message}`
-            );
-        }
-
-    }).catch(error => {
-        logger.error(`Database connection failed: ${error.message}`);
-        process.exit(1);
-    });
 
     const PORT = process.env.PORT || 5001;
 
@@ -365,10 +353,62 @@ if (!isTesting) {
         );
 
     });
+
+    // Connect database and create default admin
+    connectDB()
+        .then(async () => {
+
+            try {
+
+                const adminCount = await Admin.countDocuments();
+
+                if (adminCount === 0) {
+
+                    const email = process.env.ADMIN_DEFAULT_EMAIL;
+                    const password = process.env.ADMIN_DEFAULT_PASSWORD;
+
+                    if (!email || !password) {
+
+                        logger.warn(
+                            'No admin account exists and default credentials are missing.'
+                        );
+
+                    } else {
+
+                        await Admin.create({
+                            name: 'System Administrator',
+                            email,
+                            password,
+                            role: 'admin',
+                            isActive: true
+                        });
+
+                        logger.info(
+                            `Default administrator created: ${email}`
+                        );
+                    }
+                }
+
+            } catch (error) {
+
+                logger.error(
+                    `Admin auto-sync error: ${error.message}`
+                );
+            }
+
+        })
+        .catch(error => {
+
+            logger.error(
+                `Database connection failed: ${error.message}`
+            );
+
+            process.exit(1);
+        });
 }
 
 // ========================================
-// 13. GRACEFUL SHUTDOWN
+// 12. GRACEFUL SHUTDOWN
 // ========================================
 
 const gracefulShutdown = (signal) => {
@@ -407,6 +447,9 @@ process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
 
 process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 
+// ========================================
+// 13. PROCESS ERROR HANDLING
+// ========================================
 
 process.on('unhandledRejection', (reason) => {
 
