@@ -185,11 +185,7 @@ const Footer = memo(() => {
                 </Link>
               </li>
 
-              <li>
-                <Link to="/orders" className="hover:text-white transition-colors">
-                  24-Hour Refunds
-                </Link>
-              </li>
+     
 
               <li>
                 <Link to="/privacy-policy" className="hover:text-white transition-colors">
