@@ -55,8 +55,8 @@ app.use(
 const allowedOrigins = [
   
 
+  'https://www.redkitindia.com',
     'https://redkitindia.com',
-    'https://www.redkitindia.com',
 
     process.env.CLIENT_URL,
     process.env.ADMIN_CLIENT_URL
