@@ -47,6 +47,7 @@ const allowedOrigins = [
   'http://127.0.0.1:5174',
   'http://localhost:3000',
   'http://127.0.0.1:3000',
+  'https://www.redkitindia.com'
   process.env.CLIENT_URL,
   process.env.ADMIN_CLIENT_URL,
 ].filter(Boolean);
