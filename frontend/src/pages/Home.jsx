@@ -4,7 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { fetchFeaturedBooks, fetchBestsellers, setFilter } from '../store/slices/booksSlice';
 import api from '../api/axios';
 import BookCard from '../components/BookCard';
-import MoonLoader from '../components/MoonLoader';
+import BookCardSkeleton from '../components/BookCardSkeleton';
 import SEOHead from '../components/SEOHead';
 import {
   ArrowRight,
@@ -18,8 +18,23 @@ import {
   Smartphone,
   BookOpen,
   Tag,
+  AlertCircle,
+  RefreshCw,
 } from 'lucide-react';
-import { BOOK_CATEGORIES as CATEGORIES } from '../constants/bookConstants';
+
+const CATEGORIES = [
+  'All',
+  'Fiction',
+  'Self-Help',
+  'Technology',
+  'History',
+  'Science',
+  'Biography',
+  'Non-Fiction',
+  'Mystery',
+  'Romance',
+  'Children',
+];
 
 const THEME_MAP = {
   blue: {
@@ -69,7 +84,14 @@ const THEME_MAP = {
 const Home = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { featuredBooks, bestsellers, totalBooks, loading } = useSelector((state) => state.books);
+  const {
+    featuredBooks,
+    bestsellers,
+    featuredLoading,
+    bestsellersLoading,
+    featuredError,
+    bestsellersError,
+  } = useSelector((state) => state.books);
   const [posters, setPosters] = useState([]);
 
   useEffect(() => {
@@ -102,7 +124,7 @@ const Home = () => {
     <>
       <SEOHead
         title={null}
-        description="redkitindia — India's premier online digital bookstore. Instant PDF & EPUB eBook downloads, DRM-free offline reading, 130+ titles, 24-hour refund guarantee."
+        description="redkitindia — India's premier online digital bookstore. Instant PDF & EPUB eBook downloads, DRM-free offline reading, 10,000+ titles, 24-hour refund guarantee."
         canonical="/"
         ogType="website"
         structuredData={{
@@ -203,9 +225,7 @@ const Home = () => {
               {/* Quick Stats */}
               <div className="grid grid-cols-3 gap-4 pt-6 border-t border-gray-800 text-center lg:text-left">
                 <div>
-                  <h4 className="text-xl sm:text-2xl font-extrabold text-white font-display">
-                    {totalBooks > 0 ? `${totalBooks}+` : '130+'}
-                  </h4>
+                  <h4 className="text-xl sm:text-2xl font-extrabold text-white font-display">10,000+</h4>
                   <p className="text-xs text-gray-400">Digital Titles</p>
                 </div>
                 <div>
@@ -423,10 +443,10 @@ const Home = () => {
             </div>
             <div>
               <h3 className="text-base sm:text-lg font-extrabold font-display">
-                Digital Launch Promo: Flat 20% OFF With Code <span className="text-amber-400 font-mono">BOOK20</span>
+                Digital Launch Promo: Flat 20% OFF With Code <span className="text-amber-400 font-mono">READMORE</span>
               </h3>
               <p className="text-xs text-gray-400">
-                Unlock instant PDF & EPUB downloads with secure Razorpay checkout (Card, UPI, NetBanking, Wallet).
+                Unlock instant PDF & EPUB downloads with simulated payment (Card, UPI, NetBanking, Wallet).
               </p>
             </div>
           </div>
@@ -458,9 +478,34 @@ const Home = () => {
             </Link>
           </div>
 
-          {loading && bestsellers.length === 0 ? (
-            <div className="py-12">
-              <MoonLoader size={44} color="#000000" text="Loading trending eBooks..." />
+          {bestsellersLoading && bestsellers.length === 0 ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-4 sm:gap-6">
+              {Array.from({ length: 4 }).map((_, idx) => (
+                <BookCardSkeleton key={idx} />
+              ))}
+            </div>
+          ) : bestsellersError && bestsellers.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-red-200 p-8 text-center space-y-3">
+              <div className="w-10 h-10 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto">
+                <AlertCircle size={20} />
+              </div>
+              <p className="text-sm font-bold text-gray-900">Unable to load Trending Bestsellers</p>
+              <p className="text-xs text-red-600">{bestsellersError}</p>
+              <button
+                type="button"
+                onClick={() => dispatch(fetchBestsellers({ force: true }))}
+                className="inline-flex items-center gap-1.5 bg-black text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-gray-800"
+              >
+                <RefreshCw size={13} />
+                <span>Retry</span>
+              </button>
+            </div>
+          ) : bestsellers.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-gray-200 p-8 text-center text-xs text-gray-500">
+              No trending bestsellers available right now.{' '}
+              <Link to="/books" className="font-bold text-black underline">
+                Browse all books
+              </Link>
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-4 sm:gap-6">
@@ -491,11 +536,42 @@ const Home = () => {
             </Link>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-4 sm:gap-6">
-            {featuredBooks.map((book) => (
-              <BookCard key={book._id} book={book} />
-            ))}
-          </div>
+          {featuredLoading && featuredBooks.length === 0 ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-4 sm:gap-6">
+              {Array.from({ length: 4 }).map((_, idx) => (
+                <BookCardSkeleton key={idx} />
+              ))}
+            </div>
+          ) : featuredError && featuredBooks.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-red-200 p-8 text-center space-y-3">
+              <div className="w-10 h-10 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto">
+                <AlertCircle size={20} />
+              </div>
+              <p className="text-sm font-bold text-gray-900">Unable to load Editor's Choice</p>
+              <p className="text-xs text-red-600">{featuredError}</p>
+              <button
+                type="button"
+                onClick={() => dispatch(fetchFeaturedBooks({ force: true }))}
+                className="inline-flex items-center gap-1.5 bg-black text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-gray-800"
+              >
+                <RefreshCw size={13} />
+                <span>Retry</span>
+              </button>
+            </div>
+          ) : featuredBooks.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-gray-200 p-8 text-center text-xs text-gray-500">
+              No Editor's Choice editions available right now.{' '}
+              <Link to="/books" className="font-bold text-black underline">
+                Browse all books
+              </Link>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-4 sm:gap-6">
+              {featuredBooks.map((book) => (
+                <BookCard key={book._id} book={book} />
+              ))}
+            </div>
+          )}
         </section>
         {/* Internal Navigation & Category Hub for Crawlers & Shoppers */}
         <section className="bg-white rounded-2xl border border-gray-200 p-6 sm:p-8 space-y-6">
@@ -526,7 +602,7 @@ const Home = () => {
               { name: 'Science & Nature', query: 'Science', desc: 'Physics, cosmology, biology, and scientific thought' },
               { name: 'Biography & Memoirs', query: 'Biography', desc: 'Inspirational journeys of world leaders and innovators' },
               { name: 'Non-Fiction & Essays', query: 'Non-Fiction', desc: 'Philosophy, economics, society, and ideas' },
-              { name: 'All Digital eBooks', query: 'All', desc: 'Browse the entire digital eBook catalog' },
+              { name: 'All Digital eBooks', query: 'All', desc: 'Browse the entire 10,000+ title catalog' },
             ].map((item) => (
               <Link
                 key={item.name}

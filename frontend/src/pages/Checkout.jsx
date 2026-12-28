@@ -4,12 +4,8 @@ import { useSelector, useDispatch } from 'react-redux';
 import {
   selectCartItems,
   selectCartTotal,
-  selectCartCoupon,
   clearCart,
 } from '../store/slices/cartSlice';
-import { setAuthUser } from '../store/slices/authSlice';
-import api from '../api/api';
-import { setAccessToken, setFallbackRefreshToken } from '../api/axios';
 import {
   createRazorpayOrder,
   placeOrder,
@@ -44,29 +40,22 @@ const Checkout = () => {
 
   const cartItems = useSelector(selectCartItems);
   const total = useSelector(selectCartTotal);
-  const savedCartCoupon = useSelector(selectCartCoupon);
 
   const [step, setStep] = useState('payment'); // 'payment' | 'processing' | 'success'
   const [showWarningModal, setShowWarningModal] = useState(false);
   const [modalStatus, setModalStatus] = useState('processing'); // 'processing' | 'success'
-  const [couponCode, setCouponCode] = useState(savedCartCoupon || '');
-  const [couponApplied, setCouponApplied] = useState(Boolean(savedCartCoupon));
-  const [couponDiscount, setCouponDiscount] = useState(() => {
-    const code = (savedCartCoupon || '').trim().toUpperCase();
-    const map = { READMORE: 10, FIRST50: 50, BOOK20: 20 };
-    return map[code] ? Math.round(total * (map[code] / 100)) : 0;
-  });
+  const [couponCode, setCouponCode] = useState('');
+  const [couponApplied, setCouponApplied] = useState(false);
+  const [couponDiscount, setCouponDiscount] = useState(0);
   const [downloadingItems, setDownloadingItems] = useState({});
   const [downloadErrors, setDownloadErrors] = useState({});
-  const [guestName, setGuestName] = useState('');
-  const [guestEmail, setGuestEmail] = useState('');
-  const [guestOtp, setGuestOtp] = useState('');
-  const [guestOtpSent, setGuestOtpSent] = useState(false);
-  const [guestLoading, setGuestLoading] = useState(false);
-  const [guestError, setGuestError] = useState('');
-  const [guestNotice, setGuestNotice] = useState('');
 
-  // Note: Unauthenticated users stay on /checkout so they can either log in OR verify via Quick Guest Email OTP.
+  // Redirect if unauthenticated (only after session check completes)
+  useEffect(() => {
+    if (!sessionChecking && !isAuthenticated) {
+      navigate('/login?redirect=checkout');
+    }
+  }, [sessionChecking, isAuthenticated, navigate]);
 
   // Redirect if cart empty and not on success screen
   useEffect(() => {
@@ -117,58 +106,6 @@ const Checkout = () => {
       setCouponDiscount(0);
     }
   }, [couponCode, total]);
-
-  const handleSendGuestOtp = useCallback(async (e) => {
-    e.preventDefault();
-    setGuestError('');
-    setGuestNotice('');
-    if (!guestEmail.trim()) {
-      setGuestError('Please enter your email address.');
-      return;
-    }
-    setGuestLoading(true);
-    try {
-      const res = await api.post('/auth/guest-otp', {
-        name: guestName.trim(),
-        email: guestEmail.trim(),
-      });
-      setGuestOtpSent(true);
-      setGuestNotice(res.data?.message || 'Verification code sent to your email.');
-    } catch (err) {
-      setGuestError(err.response?.data?.message || 'Could not send verification code.');
-    } finally {
-      setGuestLoading(false);
-    }
-  }, [guestName, guestEmail]);
-
-  const handleVerifyGuestOtp = useCallback(async (e) => {
-    e.preventDefault();
-    setGuestError('');
-    if (!guestOtp.trim()) {
-      setGuestError('Please enter the 6-digit verification code.');
-      return;
-    }
-    setGuestLoading(true);
-    try {
-      const res = await api.post('/auth/verify-guest-otp', {
-        email: guestEmail.trim(),
-        otpCode: guestOtp.trim(),
-      });
-      if (res.data?.accessToken) {
-        setAccessToken(res.data.accessToken);
-      }
-      if (res.data?.refreshToken) {
-        setFallbackRefreshToken(res.data.refreshToken);
-      }
-      if (res.data?.user) {
-        dispatch(setAuthUser(res.data.user));
-      }
-    } catch (err) {
-      setGuestError(err.response?.data?.message || 'Invalid or expired verification code.');
-    } finally {
-      setGuestLoading(false);
-    }
-  }, [guestEmail, guestOtp, dispatch]);
 
   // This is a client-side preview only. Actual final amount is server-calculated.
   const previewFinalAmount = useMemo(
@@ -636,92 +573,21 @@ const Checkout = () => {
                 </span>
               </div>
             ) : (
-              <div className="space-y-3">
-                <div className="bg-amber-50 border border-amber-200 rounded-xl p-3.5 space-y-2 text-xs">
-                  <div className="flex items-center gap-2 text-amber-800 font-extrabold">
-                    <AlertTriangle size={16} className="text-amber-600 flex-shrink-0" />
-                    <span>Login Required for Payment</span>
-                  </div>
-                  <p className="text-amber-700 text-[11px] leading-relaxed">
-                    Verify quickly below with an Email OTP (no password needed) or log in to access your digital library.
-                  </p>
-                  <Link
-                    to="/login?redirect=checkout"
-                    className="inline-flex items-center gap-1.5 bg-black text-white px-3.5 py-1.5 rounded-lg text-xs font-bold hover:bg-gray-800 transition-colors"
-                  >
-                    <Lock size={12} />
-                    <span>Log In to Proceed</span>
-                  </Link>
+              <div className="bg-amber-50 border border-amber-200 rounded-xl p-3.5 space-y-2 text-xs">
+                <div className="flex items-center gap-2 text-amber-800 font-extrabold">
+                  <AlertTriangle size={16} className="text-amber-600 flex-shrink-0" />
+                  <span>Login Required for Payment</span>
                 </div>
-
-                {/* Quick Guest Checkout with Email OTP */}
-                <form
-                  onSubmit={guestOtpSent ? handleVerifyGuestOtp : handleSendGuestOtp}
-                  className="bg-slate-50 border border-gray-200 rounded-xl p-4 space-y-3 text-xs"
+                <p className="text-amber-700 text-[11px] leading-relaxed">
+                  Please log in to securely purchase and access your digital library.
+                </p>
+                <Link
+                  to="/login?redirect=checkout"
+                  className="inline-flex items-center gap-1.5 bg-black text-white px-3.5 py-1.5 rounded-lg text-xs font-bold hover:bg-gray-800 transition-colors"
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="font-extrabold text-gray-900">Quick Guest Checkout (Email OTP)</span>
-                    <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
-                      Instant Access
-                    </span>
-                  </div>
-                  {!guestOtpSent ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      <input
-                        type="text"
-                        placeholder="Your Name"
-                        value={guestName}
-                        onChange={(e) => setGuestName(e.target.value)}
-                        className="px-3 py-2 border border-gray-200 rounded-lg bg-white text-xs focus:outline-none focus:border-black"
-                      />
-                      <input
-                        type="email"
-                        placeholder="Email for eBook delivery"
-                        value={guestEmail}
-                        onChange={(e) => setGuestEmail(e.target.value)}
-                        required
-                        className="px-3 py-2 border border-gray-200 rounded-lg bg-white text-xs focus:outline-none focus:border-black"
-                      />
-                    </div>
-                  ) : (
-                    <div className="space-y-2">
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={6}
-                        placeholder="Enter 6-digit OTP code"
-                        value={guestOtp}
-                        onChange={(e) => setGuestOtp(e.target.value)}
-                        required
-                        className="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white text-xs font-mono tracking-widest focus:outline-none focus:border-black"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setGuestOtpSent(false);
-                          setGuestOtp('');
-                          setGuestError('');
-                        }}
-                        className="text-[11px] font-bold text-gray-500 hover:text-black underline"
-                      >
-                        Change email address
-                      </button>
-                    </div>
-                  )}
-                  {guestNotice && <p className="text-[11px] text-emerald-700 font-semibold">{guestNotice}</p>}
-                  {guestError && <p className="text-[11px] text-red-600 font-semibold">{guestError}</p>}
-                  <button
-                    type="submit"
-                    disabled={guestLoading}
-                    className="w-full bg-slate-900 text-white py-2.5 rounded-lg text-xs font-extrabold hover:bg-black transition-colors disabled:opacity-50"
-                  >
-                    {guestLoading
-                      ? 'Please wait...'
-                      : guestOtpSent
-                      ? 'Verify OTP & Unlock Payment'
-                      : 'Send Email Verification Code'}
-                  </button>
-                </form>
+                  <Lock size={12} />
+                  <span>Log In to Proceed</span>
+                </Link>
               </div>
             )}
 

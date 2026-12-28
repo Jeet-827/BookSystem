@@ -43,21 +43,13 @@ const bookSchema = new mongoose.Schema(
       type: String,
       default: '3.5 MB',
     },
-    sampleUrl: {
-      type: String,
-      default: '',
-    },
-    sampleChapter: {
-      type: String,
-      default: '',
-    },
     category: {
       type: String,
       required: true
     },
     rating: {
       type: Number,
-      default: 4.0,
+      default: 0,
       min: 0,
       max: 5,
     },

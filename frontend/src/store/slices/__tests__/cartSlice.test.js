@@ -25,7 +25,6 @@ const sampleBook = {
 describe('cartSlice reducers and selectors', () => {
   const initialCartState = {
     items: [],
-    couponCode: '',
   };
 
   it('should return initial state when passed empty action', () => {

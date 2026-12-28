@@ -1,12 +1,30 @@
-import React, { useEffect, useState, useCallback, useMemo, memo } from 'react';
+import React, { useEffect, useState, useCallback, useMemo, memo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchBooks, setFilter, setPage, resetFilters } from '../store/slices/booksSlice';
+import { fetchBooks, buildBookQueryParams, setFilter, setPage, resetFilters } from '../store/slices/booksSlice';
 import BookCard from '../components/BookCard';
-import MoonLoader from '../components/MoonLoader';
+import BookCardSkeleton from '../components/BookCardSkeleton';
 import { SlidersHorizontal, RotateCcw, X, Filter, AlertCircle, RefreshCw } from 'lucide-react';
 import SEOHead from '../components/SEOHead';
-import { BOOK_CATEGORIES as CATEGORIES } from '../constants/bookConstants';
+
+const CATEGORIES = [
+  'All',
+  'Fiction',
+  'Self-Help',
+  'Technology',
+  'History',
+  'Science',
+  'Biography',
+  'Non-Fiction',
+  'Business',
+  'finance',
+  'Civil Services',
+  'Beauty',
+  'yoga',
+  'journary ',
+  'kids',
+  'sociascnice'
+];
 
 // Memoized Filter Sidebar Component
 const FilterSection = memo(
@@ -102,6 +120,9 @@ const Books = () => {
     (state) => state.books
   );
 
+  const hasMountedRef = useRef(false);
+  const lastFetchedKeyRef = useRef('');
+
   // Sync URL query params
   useEffect(() => {
     const urlCategory = searchParams.get('category');
@@ -111,7 +132,7 @@ const Books = () => {
     if (urlCategory && urlCategory !== filters.category) {
       updates.category = urlCategory;
     }
-    if (urlSearch && urlSearch !== filters.search) {
+    if (urlSearch !== null && urlSearch !== filters.search) {
       updates.search = urlSearch;
     }
     if (Object.keys(updates).length > 0) {
@@ -119,35 +140,39 @@ const Books = () => {
     }
   }, [searchParams, dispatch, filters.category, filters.search]);
 
-  // Debounced fetch on filter/search changes (400ms delay)
+  // Fetch immediately on mount/page/category/sort; debounce only text/price inputs
   useEffect(() => {
-    setIsDebouncing(true);
+    const queryParams = buildBookQueryParams(filters, currentPage);
+    const queryKey = JSON.stringify(queryParams);
+    if (lastFetchedKeyRef.current === queryKey) {
+      return;
+    }
 
-    const timer = setTimeout(() => {
-      const queryParams = {
-        sort: filters.sort || 'featured',
-        page: currentPage || 1,
-      };
+    let activePromise = null;
+    const shouldDebounce = hasMountedRef.current && (filters.search || filters.minPrice !== '' || filters.maxPrice !== '');
+    hasMountedRef.current = true;
 
-      if (filters.search && filters.search.trim()) {
-        queryParams.search = filters.search.trim();
-      }
-      if (filters.category && filters.category !== 'All') {
-        queryParams.category = filters.category;
-      }
-      if (filters.minPrice !== '' && !isNaN(filters.minPrice)) {
-        queryParams.minPrice = filters.minPrice;
-      }
-      if (filters.maxPrice !== '' && !isNaN(filters.maxPrice)) {
-        queryParams.maxPrice = filters.maxPrice;
-      }
-
-      dispatch(fetchBooks(queryParams)).finally(() => {
+    const runFetch = () => {
+      lastFetchedKeyRef.current = queryKey;
+      activePromise = dispatch(fetchBooks(queryParams));
+      activePromise.finally(() => {
         setIsDebouncing(false);
       });
-    }, 400);
+    };
 
-    return () => clearTimeout(timer);
+    if (shouldDebounce) {
+      setIsDebouncing(true);
+      const timer = setTimeout(runFetch, 300);
+      return () => {
+        clearTimeout(timer);
+        if (activePromise?.abort) activePromise.abort();
+      };
+    }
+
+    runFetch();
+    return () => {
+      if (activePromise?.abort) activePromise.abort();
+    };
   }, [dispatch, filters, currentPage]);
 
   const handleCategoryChange = useCallback(
@@ -194,7 +219,7 @@ const Books = () => {
     <>
       <SEOHead
         title="Browse eBooks – Fiction, Technology, Self-Help & More"
-        description="Browse 130+ digital eBooks on redkitindia. Instant download PDF & EPUB books across Fiction, Technology, Self-Help, History, Science and more. DRM-free, read offline."
+        description="Browse 10,000+ digital eBooks on redkitindia. Instant download PDF & EPUB books across Fiction, Technology, Self-Help, History, Science and more. DRM-free, read offline."
         canonical="/books"
         ogType="website"
         structuredData={{
@@ -304,10 +329,12 @@ const Books = () => {
             </div>
           </div>
 
-          {/* Book Cards Grid with MoonLoader during fetch / debounce */}
+          {/* Book Cards Grid with Loading Skeletons */}
           {loading || isDebouncing ? (
-            <div className="bg-white rounded-xl border border-gray-200 py-24 flex flex-col items-center justify-center flex-1 min-h-[480px]">
-              <MoonLoader size={48} color="#000000" text="Filtering books..." />
+            <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-3 gap-4 sm:gap-6 min-h-[520px] content-start">
+              {Array.from({ length: 6 }).map((_, idx) => (
+                <BookCardSkeleton key={idx} />
+              ))}
             </div>
           ) : error ? (
             <div className="bg-white rounded-xl border border-red-200 p-8 sm:p-12 text-center space-y-4 flex-1 flex flex-col items-center justify-center min-h-[480px]">
@@ -318,7 +345,10 @@ const Books = () => {
               <p className="text-xs text-red-600 max-w-sm mx-auto">{error}</p>
               <button
                 type="button"
-                onClick={() => dispatch(fetchBooks({ ...filters, page: currentPage || 1 }))}
+                onClick={() => {
+                  lastFetchedKeyRef.current = '';
+                  dispatch(fetchBooks(buildBookQueryParams(filters, currentPage)));
+                }}
                 className="inline-flex items-center gap-2 bg-black text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-gray-800"
               >
                 <RefreshCw size={14} />

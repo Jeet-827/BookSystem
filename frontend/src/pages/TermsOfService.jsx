@@ -28,7 +28,7 @@ const TermsOfService = () => (
           <p>All products sold on redkitindia are digital eBooks (PDF/EPUB format). Upon successful payment, download links are delivered instantly. Physical products are not available.</p>
         </Section>
         <Section title="3. Refund Policy">
-          <p>We offer a 24-hour refund guarantee. If you are not satisfied with your purchase, contact us within 24 hours of purchase at redkitindia@gmail.com for a full refund.</p>
+          <p>We offer a 24-hour refund guarantee. If you are not satisfied with your purchase, contact us within 24 hours of purchase at support@redkitindia.com for a full refund.</p>
         </Section>
         <Section title="4. Intellectual Property">
           <p>All eBooks are for personal use only. Redistribution, reselling, or sharing of purchased digital files is strictly prohibited and may result in account termination.</p>
@@ -43,7 +43,7 @@ const TermsOfService = () => (
           <p>These terms are governed by the laws of India. Any disputes shall be subject to the exclusive jurisdiction of courts in India.</p>
         </Section>
         <Section title="8. Contact">
-          <p>For terms-related queries, email us at: <strong>redkitindia@gmail.com</strong></p>
+          <p>For terms-related queries, email us at: <strong>support@redkitindia.com</strong></p>
         </Section>
       </div>
     </div>

@@ -77,6 +77,7 @@ export const getAdminServerBase = () => {
 
 const api = axios.create({
   baseURL: getApiBaseURL(),
+  timeout: 15000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -152,6 +153,25 @@ api.interceptors.response.use(
   },
   async (error) => {
     const request = error.config;
+
+    // Automatic retry with exponential backoff for idempotent GET requests on transient errors
+    const reqMethod = request?.method?.toLowerCase();
+    const statusCode = error.response?.status;
+    const isCanceled = axios.isCancel(error) || error.code === 'ERR_CANCELED';
+    const isTransient =
+      !isCanceled &&
+      reqMethod === 'get' &&
+      (!error.response || error.code === 'ECONNABORTED' || [502, 503, 504].includes(statusCode));
+
+    if (isTransient && request) {
+      request._retryCount = request._retryCount || 0;
+      if (request._retryCount < 2) {
+        request._retryCount += 1;
+        const delayMs = 600 * request._retryCount;
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+        return api(request);
+      }
+    }
 
     // If 401 Unauthorized and not already retrying
     if (

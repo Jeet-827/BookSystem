@@ -192,7 +192,7 @@ app.use('/api/orders', checkoutLimiter);
 // Customer API Routes
 // ─────────────────────────────────────────────────────────────────────────────
 app.use('/api/auth', authRoutes);
-app.use('/api/books', cache.middleware(15000), bookRoutes);
+app.use('/api/books', cache.middleware(60000), bookRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/posters', cache.middleware(60000), posterRoutes);
 
@@ -272,6 +272,8 @@ const isTesting = process.env.NODE_ENV === 'test' || process.argv.some((arg) => 
 let server;
 
 if (!isTesting) {
+  const PORT = process.env.PORT || 5000;
+
   connectDB().then(async () => {
     try {
       // Seed books only if collection is empty
@@ -315,15 +317,13 @@ if (!isTesting) {
           logger.info(`Bootstrapped initial admin account (${adminEmail}). Remove ADMIN_DEFAULT_PASSWORD from env after first login.`);
         }
       }
-    
     } catch (e) {
       logger.warn(`Auto-seeding skipped: ${e.message}`);
     }
-  });
 
-  const PORT = process.env.PORT || 5000;
-  server = app.listen(PORT, '0.0.0.0', () => {
-    logger.info(`Unified Server running in ${process.env.NODE_ENV || 'development'} mode on http://127.0.0.1:${PORT}`);
+    server = app.listen(PORT, '0.0.0.0', () => {
+      logger.info(`Unified Server running in ${process.env.NODE_ENV || 'development'} mode on http://127.0.0.1:${PORT}`);
+    });
   });
 }
 

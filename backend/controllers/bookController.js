@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import Book from '../models/Book.js';
 import { sampleBooks } from '../data/sampleBooks.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -78,9 +79,16 @@ export const getAllBooks = asyncHandler(async (req, res) => {
   const perPage = Math.min(50, Math.max(1, Number(limit) || 12));
   const skip = (pageNum - 1) * perPage;
 
+  const isUnfiltered = Object.keys(query).length === 0;
   const [total, books] = await Promise.all([
-    Book.countDocuments(query),
-    Book.find(query).select('-downloadUrl -description -sampleChapter -__v').sort(sortBy).skip(skip).limit(perPage).lean(),
+    isUnfiltered ? Book.estimatedDocumentCount() : Book.countDocuments(query).maxTimeMS(8000),
+    Book.find(query)
+      .select('-downloadUrl -description')
+      .sort(sortBy)
+      .skip(skip)
+      .limit(perPage)
+      .maxTimeMS(8000)
+      .lean(),
   ]);
 
   res.json({
@@ -96,7 +104,10 @@ export const getAllBooks = asyncHandler(async (req, res) => {
 // @route   GET /api/books/:id
 // @access  Public
 export const getBookById = asyncHandler(async (req, res) => {
-  const book = await Book.findById(req.params.id).select('-downloadUrl').lean();
+  if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+    return res.status(404).json({ success: false, message: 'Book not found' });
+  }
+  const book = await Book.findById(req.params.id).select('-downloadUrl').maxTimeMS(8000).lean();
   if (!book) {
     return res.status(404).json({ success: false, message: 'Book not found' });
   }
@@ -107,7 +118,12 @@ export const getBookById = asyncHandler(async (req, res) => {
 // @route   GET /api/books/featured
 // @access  Public
 export const getFeaturedBooks = asyncHandler(async (req, res) => {
-  const books = await Book.find({ isFeatured: true }).select('-downloadUrl -description -sampleChapter -__v').limit(8).lean();
+  const books = await Book.find({ isFeatured: true })
+    .select('-downloadUrl -description')
+    .sort({ createdAt: -1 })
+    .limit(8)
+    .maxTimeMS(8000)
+    .lean();
   res.json({ success: true, books });
 });
 
@@ -115,7 +131,12 @@ export const getFeaturedBooks = asyncHandler(async (req, res) => {
 // @route   GET /api/books/bestsellers
 // @access  Public
 export const getBestsellers = asyncHandler(async (req, res) => {
-  const books = await Book.find({ isBestseller: true }).select('-downloadUrl -description -sampleChapter -__v').limit(8).lean();
+  const books = await Book.find({ isBestseller: true })
+    .select('-downloadUrl -description')
+    .sort({ createdAt: -1 })
+    .limit(8)
+    .maxTimeMS(8000)
+    .lean();
   res.json({ success: true, books });
 });
 
@@ -155,7 +176,7 @@ export const searchBooksPreview = asyncHandler(async (req, res) => {
   }
 
   const results = await Book.find({ $or: searchConditions })
-    .select('title author category price originalPrice image fileFormat fileSize description isFeatured isBestseller rating')
+    .select('title author category price originalPrice image fileFormat fileSize description isFeatured isBestseller rating reviewCount')
     .limit(8)
     .lean();
 

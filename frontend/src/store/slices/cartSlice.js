@@ -1,8 +1,30 @@
 import { createSlice } from '@reduxjs/toolkit';
 
+const CART_STORAGE_KEY = 'bookmart_cart_items';
+
+const loadCartFromStorage = () => {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return [];
+    const raw = window.localStorage.getItem(CART_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+const saveCartToStorage = (items) => {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+};
+
 const initialState = {
-  items: [],
-  couponCode: '',
+  items: loadCartFromStorage(),
 };
 
 const cartSlice = createSlice({
@@ -34,11 +56,13 @@ const cartSlice = createSlice({
           quantity: 1,
         });
       }
+      saveCartToStorage(state.items);
     },
 
     removeFromCart: (state, action) => {
       const id = action.payload;
       state.items = state.items.filter((item) => item._id !== id);
+      saveCartToStorage(state.items);
     },
 
     updateQuantity: (state, action) => {
@@ -50,20 +74,13 @@ const cartSlice = createSlice({
         } else {
           item.quantity = Math.min(quantity, 99);
         }
+        saveCartToStorage(state.items);
       }
     },
 
     clearCart: (state) => {
       state.items = [];
-      state.couponCode = '';
-    },
-
-    applyCartCoupon: (state, action) => {
-      state.couponCode = String(action.payload || '').trim().toUpperCase();
-    },
-
-    removeCartCoupon: (state) => {
-      state.couponCode = '';
+      saveCartToStorage(state.items);
     },
   },
 });
@@ -73,13 +90,10 @@ export const {
   removeFromCart,
   updateQuantity,
   clearCart,
-  applyCartCoupon,
-  removeCartCoupon,
 } = cartSlice.actions;
 
 // Selectors
 export const selectCartItems = (state) => state.cart.items;
-export const selectCartCoupon = (state) => state.cart.couponCode || '';
 export const selectCartCount = (state) =>
   state.cart.items.reduce((total, item) => total + item.quantity, 0);
 export const selectCartSubtotal = (state) =>

@@ -305,7 +305,7 @@ export const createAdminBook = async (req, res) => {
     publishedYear: publishedYear ? Number(publishedYear) : new Date().getFullYear(),
     isFeatured: Boolean(isFeatured),
     isBestseller: Boolean(isBestseller),
-    rating: rating ? Number(rating) : 4.5,
+    rating: rating ? Number(rating) : 0,
   });
 
     await logAction({

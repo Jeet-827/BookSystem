@@ -246,11 +246,13 @@ const Navbar = memo(() => {
                                 <p className="text-xs text-gray-400 truncate mt-0.5">by {book.author}</p>
 
                                 <div className="flex items-center gap-2 mt-1.5">
-                                  {/* Rating Star Badge (Flipkart Green Pill) */}
-                                  <div className="inline-flex items-center gap-1 bg-emerald-600/20 text-emerald-400 px-1.5 py-0.5 rounded text-[10px] font-bold">
-                                    <span>{book.rating || '4.8'}</span>
-                                    <Star size={10} className="fill-emerald-400" />
-                                  </div>
+                                  {/* Rating Star Badge (only when genuine reviews exist) */}
+                                  {Number(book.reviewCount) > 0 && Number(book.rating) > 0 && (
+                                    <div className="inline-flex items-center gap-1 bg-emerald-600/20 text-emerald-400 px-1.5 py-0.5 rounded text-[10px] font-bold">
+                                      <span>{Number(book.rating).toFixed(1).replace(/\.0$/, '')}</span>
+                                      <Star size={10} className="fill-emerald-400" />
+                                    </div>
+                                  )}
 
                                   {/* Category Tag */}
                                   <span className="text-[10px] bg-white/10 text-gray-300 px-2 py-0.5 rounded font-medium truncate">
@@ -481,9 +483,11 @@ const Navbar = memo(() => {
                         <h4 className="text-xs font-bold text-white truncate">{book.title}</h4>
                         <p className="text-[11px] text-gray-400 truncate">by {book.author}</p>
                         <div className="flex items-center gap-1.5 mt-1">
-                          <span className="text-[9px] bg-emerald-600/20 text-emerald-400 px-1 rounded font-bold">
-                            ★ {book.rating || '4.8'}
-                          </span>
+                          {Number(book.reviewCount) > 0 && Number(book.rating) > 0 && (
+                            <span className="text-[9px] bg-emerald-600/20 text-emerald-400 px-1 rounded font-bold">
+                              ★ {Number(book.rating).toFixed(1).replace(/\.0$/, '')}
+                            </span>
+                          )}
                           <span className="text-[9px] text-gray-400 truncate">in {book.category}</span>
                         </div>
                       </div>

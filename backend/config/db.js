@@ -1,26 +1,49 @@
 import mongoose from 'mongoose';
 import logger from '../utils/logger.js';
 
-export const connectDB = async () => {
-  try {
-    const dbUrl = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/bookmart';
-    const options = {
-      maxPoolSize: 20,
-      minPoolSize: 2, // Keeps warm connections to avoid TLS re-handshakes
-      maxIdleTimeMS: 60000,
-      serverSelectionTimeoutMS: 5000,
-      socketTimeoutMS: 45000,
-      connectTimeoutMS: 10000,
-    };
-    const db = await mongoose.connect(dbUrl, options);
-    logger.info(`Database connected: ${db.connection.host}/${db.connection.name}`);
-    return db;
-  } catch (error) {
-    logger.error(`Database connection error: ${error.message}`);
-    if (process.env.NODE_ENV !== 'test') {
-      process.exit(1);
-    }
+let connectingPromise = null;
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+export const connectDB = async (maxRetries = 3) => {
+  if (mongoose.connection.readyState === 1) {
+    return mongoose.connection;
   }
+  if (connectingPromise) {
+    return connectingPromise;
+  }
+
+  const dbUrl = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/bookmart';
+  const options = {
+    maxPoolSize: 20,
+    minPoolSize: 2, // Keeps warm connections to avoid TLS re-handshakes
+    maxIdleTimeMS: 60000,
+    serverSelectionTimeoutMS: 10000,
+    socketTimeoutMS: 45000,
+    connectTimeoutMS: 10000,
+  };
+
+  connectingPromise = (async () => {
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      try {
+        const db = await mongoose.connect(dbUrl, options);
+        logger.info(`Database connected: ${db.connection.host}/${db.connection.name}`);
+        return db;
+      } catch (error) {
+        logger.error(`Database connection error (attempt ${attempt}/${maxRetries}): ${error.message}`);
+        if (attempt < maxRetries) {
+          await sleep(1000 * attempt);
+        } else if (process.env.NODE_ENV !== 'test') {
+          process.exit(1);
+        }
+      }
+    }
+    return null;
+  })().finally(() => {
+    connectingPromise = null;
+  });
+
+  return connectingPromise;
 };
 
 mongoose.connection.on('disconnected', () => {

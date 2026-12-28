@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import {
@@ -6,12 +6,9 @@ import {
   selectCartSubtotal,
   selectCartTotal,
   selectCartDiscount,
-  selectCartCoupon,
   updateQuantity,
   removeFromCart,
   clearCart,
-  applyCartCoupon,
-  removeCartCoupon,
 } from '../store/slices/cartSlice';
 import {
   Trash2,
@@ -24,8 +21,6 @@ import {
   Sparkles,
   Lock,
   BookOpen,
-  Tag,
-  X,
 } from 'lucide-react';
 import SEOHead from '../components/SEOHead';
 
@@ -38,43 +33,14 @@ const Cart = () => {
   const subtotal = useSelector(selectCartSubtotal);
   const total = useSelector(selectCartTotal);
   const discount = useSelector(selectCartDiscount);
-  const savedCoupon = useSelector(selectCartCoupon);
-
-  const [couponInput, setCouponInput] = useState(savedCoupon);
-  const [couponError, setCouponError] = useState('');
-
-  const COUPON_PREVIEW = useMemo(() => ({ READMORE: 10, FIRST50: 50, BOOK20: 20 }), []);
-
-  const couponDiscount = useMemo(() => {
-    const pct = COUPON_PREVIEW[savedCoupon];
-    return pct ? Math.round(total * (pct / 100)) : 0;
-  }, [COUPON_PREVIEW, savedCoupon, total]);
-
-  const finalDue = useMemo(() => Math.max(0, total - couponDiscount), [total, couponDiscount]);
-
-  const handleApplyCoupon = useCallback(() => {
-    const code = couponInput.trim().toUpperCase();
-    if (!code) {
-      setCouponError('Please enter a coupon code.');
-      return;
-    }
-    if (!COUPON_PREVIEW[code]) {
-      setCouponError('Invalid code. Try READMORE (10%), BOOK20 (20%), or FIRST50 (50%).');
-      return;
-    }
-    setCouponError('');
-    dispatch(applyCartCoupon(code));
-  }, [couponInput, COUPON_PREVIEW, dispatch]);
-
-  const handleRemoveCoupon = useCallback(() => {
-    setCouponInput('');
-    setCouponError('');
-    dispatch(removeCartCoupon());
-  }, [dispatch]);
 
   const handleCheckout = useCallback(() => {
+    if (!isAuthenticated) {
+      navigate('/login?redirect=checkout');
+      return;
+    }
     navigate('/checkout');
-  }, [navigate]);
+  }, [isAuthenticated, navigate]);
 
   const handleUpdateQty = useCallback(
     (id, quantity) => {
@@ -267,12 +233,6 @@ const Cart = () => {
                 <span className="font-semibold">- ₹{discount}</span>
               </div>
             )}
-            {couponDiscount > 0 && (
-              <div className="flex justify-between text-emerald-600">
-                <span>Coupon ({savedCoupon})</span>
-                <span className="font-semibold">- ₹{couponDiscount}</span>
-              </div>
-            )}
             <div className="flex justify-between items-center">
               <span className="flex items-center gap-1.5">
                 <Download size={14} className="text-gray-400" />
@@ -284,57 +244,14 @@ const Cart = () => {
             </div>
           </div>
 
-          {/* Coupon Input */}
-          <div className="pt-2 border-t border-gray-100 space-y-2">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-gray-500 flex items-center gap-1.5">
-              <Tag size={12} />
-              <span>Have a Coupon Code?</span>
-            </label>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                placeholder="READMORE, BOOK20..."
-                value={couponInput}
-                onChange={(e) => setCouponInput(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleApplyCoupon()}
-                disabled={Boolean(savedCoupon)}
-                className="flex-1 min-w-0 px-3 py-2 text-xs font-bold uppercase border border-gray-200 rounded-lg focus:outline-none focus:border-black disabled:bg-slate-50"
-              />
-              {savedCoupon ? (
-                <button
-                  type="button"
-                  onClick={handleRemoveCoupon}
-                  className="px-3 py-2 rounded-lg border border-red-200 text-red-600 text-xs font-bold hover:bg-red-50 flex items-center gap-1"
-                >
-                  <X size={13} />
-                  <span>Remove</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleApplyCoupon}
-                  className="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-black transition-colors"
-                >
-                  Apply
-                </button>
-              )}
-            </div>
-            {couponError && <p className="text-[11px] text-red-600 font-medium">{couponError}</p>}
-            {savedCoupon && couponDiscount > 0 && (
-              <p className="text-[11px] text-emerald-700 font-bold">
-                ✓ Code {savedCoupon} applied! Saving ₹{couponDiscount}.
-              </p>
-            )}
-          </div>
-
           <div className="pt-3 border-t border-dashed border-gray-200 flex justify-between items-baseline">
             <span className="text-sm font-extrabold text-gray-900">Total Due</span>
-            <span className="text-2xl font-extrabold text-gray-900 font-display">₹{finalDue}</span>
+            <span className="text-2xl font-extrabold text-gray-900 font-display">₹{total}</span>
           </div>
 
-          {(discount + couponDiscount) > 0 && (
+          {discount > 0 && (
             <p className="text-[11px] font-bold text-emerald-800 bg-emerald-50 p-2.5 rounded-lg text-center">
-              🎉 You are saving ₹{discount + couponDiscount} on this digital order!
+              🎉 You are saving ₹{discount} on this digital order!
             </p>
           )}
 
@@ -344,7 +261,7 @@ const Cart = () => {
             className="w-full bg-black text-white py-3.5 rounded-xl text-xs sm:text-sm font-extrabold hover:bg-gray-800 active:scale-95 transition-all shadow-md flex items-center justify-center gap-2"
           >
             <Lock size={16} />
-            <span>{isAuthenticated ? 'PROCEED TO PAYMENT' : 'PROCEED TO CHECKOUT'}</span>
+            <span>{isAuthenticated ? 'PROCEED TO PAYMENT' : 'LOGIN TO CHECKOUT'}</span>
             <ArrowRight size={16} />
           </button>
 

@@ -1,21 +1,20 @@
-import React, { useEffect, useCallback, useMemo, useState } from 'react';
+import React, { useEffect, useCallback, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchBookById, clearCurrentBook } from '../store/slices/booksSlice';
 import { addToCart } from '../store/slices/cartSlice';
 import SEOHead from '../components/SEOHead';
-import MoonLoader from '../components/MoonLoader';
 import {
   Star,
   ShoppingCart,
   Zap,
   ShieldCheck,
+  Truck,
   RotateCcw,
   ArrowLeft,
   Download,
   FileCheck,
-  BookOpen,
-  X,
+  RefreshCw,
 } from 'lucide-react';
 
 const BookDetail = () => {
@@ -26,16 +25,17 @@ const BookDetail = () => {
   const { currentBook: book, detailLoading: loading, error } = useSelector(
     (state) => state.books
   );
-  const [showSampleModal, setShowSampleModal] = useState(false);
 
   useEffect(() => {
     try {
       window.scrollTo(0, 0);
     } catch {}
+    let promise;
     if (id) {
-      dispatch(fetchBookById(id));
+      promise = dispatch(fetchBookById(id));
     }
     return () => {
+      if (promise?.abort) promise.abort();
       dispatch(clearCurrentBook());
     };
   }, [id, dispatch]);
@@ -68,8 +68,21 @@ const BookDetail = () => {
 
   if (loading) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-28 text-center flex flex-col items-center justify-center">
-        <MoonLoader size={54} color="#000000" text="Loading book specifications & details..." />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 animate-pulse">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 bg-white p-6 sm:p-8 rounded-2xl border border-gray-200">
+          <div className="md:col-span-5 bg-slate-200 rounded-xl h-96" />
+          <div className="md:col-span-7 space-y-4">
+            <div className="h-4 w-24 bg-slate-200 rounded" />
+            <div className="h-8 w-3/4 bg-slate-200 rounded" />
+            <div className="h-4 w-1/3 bg-slate-200 rounded" />
+            <div className="h-10 w-36 bg-slate-200 rounded" />
+            <div className="h-24 w-full bg-slate-200 rounded" />
+            <div className="flex gap-3 pt-4">
+              <div className="h-12 w-40 bg-slate-200 rounded-xl" />
+              <div className="h-12 w-40 bg-slate-200 rounded-xl" />
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -78,17 +91,31 @@ const BookDetail = () => {
     return (
       <div className="max-w-xl mx-auto px-4 py-20 text-center space-y-4">
         <div className="text-4xl">❌</div>
-        <h2 className="text-xl font-extrabold text-gray-900">Book Not Found</h2>
+        <h2 className="text-xl font-extrabold text-gray-900">
+          {error ? 'Unable to Load Book' : 'Book Not Found'}
+        </h2>
         <p className="text-xs text-gray-500">
-          The book you are looking for does not exist or has been removed from our catalog.
+          {error || 'The book you are looking for does not exist or has been removed from our catalog.'}
         </p>
-        <Link
-          to="/books"
-          className="inline-flex items-center gap-2 bg-black text-white px-5 py-2.5 rounded-lg text-xs font-bold"
-        >
-          <ArrowLeft size={16} />
-          <span>Back to Books</span>
-        </Link>
+        <div className="flex items-center justify-center gap-3">
+          {error && id && (
+            <button
+              type="button"
+              onClick={() => dispatch(fetchBookById(id))}
+              className="inline-flex items-center gap-2 bg-white border border-gray-300 text-gray-900 px-5 py-2.5 rounded-lg text-xs font-bold hover:bg-gray-50"
+            >
+              <RefreshCw size={15} />
+              <span>Retry</span>
+            </button>
+          )}
+          <Link
+            to="/books"
+            className="inline-flex items-center gap-2 bg-black text-white px-5 py-2.5 rounded-lg text-xs font-bold"
+          >
+            <ArrowLeft size={16} />
+            <span>Back to Books</span>
+          </Link>
+        </div>
       </div>
     );
   }
@@ -119,13 +146,13 @@ const BookDetail = () => {
             "availability": "https://schema.org/InStock",
             "seller": { "@type": "Organization", "name": "redkitindia" }
           },
-          ...(book.reviewCount > 0 && book.rating > 0
+          ...(Number(book.reviewCount) > 0 && Number(book.rating) > 0
             ? {
                 aggregateRating: {
                   "@type": "AggregateRating",
-                  "ratingValue": Number(book.rating).toFixed(1),
-                  "reviewCount": book.reviewCount
-                }
+                  "ratingValue": book.rating,
+                  "reviewCount": book.reviewCount,
+                },
               }
             : {})
         }}
@@ -221,24 +248,18 @@ const BookDetail = () => {
             </p>
           </div>
 
-          {/* Ratings */}
-          <div className="flex items-center gap-3">
-            {book.rating > 0 ? (
+          {/* Ratings (only shown when genuine review data exists) */}
+          {Number(book.reviewCount) > 0 && Number(book.rating) > 0 && (
+            <div className="flex items-center gap-3">
               <div className="inline-flex items-center gap-1 bg-black text-white text-xs font-extrabold px-2.5 py-1 rounded">
-                <span>{Number(book.rating).toFixed(1)}</span>
+                <span>{Number(book.rating).toFixed(1).replace(/\.0$/, '')}</span>
                 <Star size={12} className="fill-amber-400 stroke-amber-400" />
               </div>
-            ) : (
-              <div className="inline-flex items-center gap-1 bg-black text-white text-xs font-extrabold px-2.5 py-1 rounded">
-                <span>New Release</span>
-              </div>
-            )}
-            <span className="text-xs text-gray-500 font-medium">
-              {book.reviewCount > 0
-                ? `${book.reviewCount.toLocaleString()} Ratings & Reviews`
-                : 'Verified Digital Edition'}
-            </span>
-          </div>
+              <span className="text-xs text-gray-500 font-medium">
+                {Number(book.reviewCount).toLocaleString()} Ratings &amp; Reviews
+              </span>
+            </div>
+          )}
 
           {/* Pricing Box */}
           <div className="bg-slate-50 p-4 sm:p-5 rounded-xl border border-gray-200 space-y-2">
@@ -289,27 +310,23 @@ const BookDetail = () => {
                 </p>
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
+            {book.downloadUrl ? (
               <button
-                type="button"
-                onClick={() => setShowSampleModal(true)}
-                className="bg-black text-white px-3.5 py-1.5 rounded-lg text-xs font-bold hover:bg-gray-800 flex items-center gap-1.5 transition-all"
+                onClick={handleDownloadFile}
+                className="bg-black text-white px-3.5 py-1.5 rounded-lg text-xs font-bold hover:bg-gray-800 flex items-center gap-1.5 flex-shrink-0 transition-all"
               >
-                <BookOpen size={13} className="text-amber-400" />
-                <span>Read Sample Chapter</span>
+                <Download size={13} className="text-amber-400" />
+                <span>Sample {book.fileFormat || 'PDF'}</span>
               </button>
-              {book.sampleUrl && (
-                <a
-                  href={book.sampleUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="bg-white border border-gray-300 text-gray-900 px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-gray-100 flex items-center gap-1.5 transition-all"
-                >
-                  <Download size={13} />
-                  <span>Sample {book.fileFormat || 'PDF'}</span>
-                </a>
-              )}
-            </div>
+            ) : (
+              <button
+                onClick={handleBuyNow}
+                className="bg-emerald-600 text-white px-3.5 py-1.5 rounded-lg text-xs font-bold hover:bg-emerald-700 flex items-center gap-1.5 flex-shrink-0 transition-all"
+              >
+                <Download size={13} />
+                <span>Buy & Download</span>
+              </button>
+            )}
           </div>
 
           {/* Specifications Table */}
@@ -339,101 +356,14 @@ const BookDetail = () => {
                 <span className="text-xs font-bold text-gray-900">{book.publishedYear || 'N/A'}</span>
               </div>
               <div className="bg-slate-50 p-3 rounded-lg border border-gray-200">
-                <span className="text-[10px] uppercase font-bold text-gray-400 block">Format</span>
-                <span className="text-xs font-bold text-gray-900">{book.fileFormat || 'PDF'} (DRM-Free)</span>
+                <span className="text-[10px] uppercase font-bold text-gray-400 block">Binding</span>
+                <span className="text-xs font-bold text-gray-900">Paperback</span>
               </div>
             </div>
           </div>
         </div>
       </div>
     </div>
-
-      {/* Sample Chapter Preview Modal */}
-      {showSampleModal && (
-        <div
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
-          onClick={() => setShowSampleModal(false)}
-        >
-          <div
-            className="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-gray-200 overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200 bg-slate-50">
-              <div className="min-w-0 pr-4">
-                <span className="text-[10px] uppercase font-extrabold tracking-wider text-amber-600 block">
-                  Free Sample Preview
-                </span>
-                <h3 className="text-base sm:text-lg font-extrabold text-gray-900 truncate font-display">
-                  {book.title}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowSampleModal(false)}
-                className="p-1.5 rounded-lg text-gray-500 hover:text-black hover:bg-gray-200 transition-colors"
-                aria-label="Close sample preview"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="p-5 sm:p-6 overflow-y-auto space-y-4 text-sm text-gray-700 leading-relaxed">
-              {book.sampleChapter ? (
-                <div className="whitespace-pre-line font-serif text-gray-800">
-                  {book.sampleChapter}
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  <div className="bg-slate-50 p-4 rounded-xl border border-gray-200">
-                    <p className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">
-                      Chapter 1 • Introduction &amp; Overview
-                    </p>
-                    <p className="text-xs text-gray-500">
-                      By {book.author} • {book.category} • {book.pages ? `${book.pages} pages` : 'Full Digital Edition'}
-                    </p>
-                  </div>
-                  <p className="text-gray-800 leading-relaxed">
-                    {book.description || `Explore the core ideas and practical frameworks inside "${book.title}".`}
-                  </p>
-                  <p className="text-xs text-gray-500 italic border-l-2 border-amber-400 pl-3">
-                    This is a quick preview of &ldquo;{book.title}&rdquo;. Purchase the full {book.fileFormat || 'PDF'} edition for instant DRM-free access to all chapters on mobile, tablet, and desktop.
-                  </p>
-                </div>
-              )}
-            </div>
-
-            <div className="px-5 py-4 border-t border-gray-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
-              <span className="text-xs font-bold text-gray-600">
-                Full eBook: <strong className="text-gray-900 text-sm">₹{book.price}</strong>
-              </span>
-              <div className="flex items-center gap-2">
-                {book.sampleUrl && (
-                  <a
-                    href={book.sampleUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-4 py-2 rounded-xl border border-gray-300 text-xs font-bold text-gray-800 hover:bg-gray-100 flex items-center gap-1.5"
-                  >
-                    <Download size={14} />
-                    <span>Open Sample {book.fileFormat || 'PDF'}</span>
-                  </a>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowSampleModal(false);
-                    handleBuyNow();
-                  }}
-                  className="px-5 py-2 rounded-xl bg-black text-white text-xs font-extrabold hover:bg-gray-800 flex items-center gap-1.5"
-                >
-                  <Zap size={14} className="text-amber-400" />
-                  <span>Buy Full eBook</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </>
   );
 };
