@@ -2,6 +2,7 @@ import React, { memo, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { addToCart } from '../store/slices/cartSlice';
+import { getBookRating } from '../utils/bookRating';
 import { Star, ShoppingCart, Download } from 'lucide-react';
 
 const BookCard = memo(({ book }) => {
@@ -80,16 +81,19 @@ const BookCard = memo(({ book }) => {
             by {book.author}
           </p>
 
-          {/* Rating Badge (only shown when genuine review data exists) */}
-          {Number(book.reviewCount) > 0 && Number(book.rating) > 0 && (
-            <div className="inline-flex items-center gap-1 bg-black text-white text-xs font-bold px-2 py-0.5 rounded w-fit mb-3">
-              <span>{Number(book.rating).toFixed(1).replace(/\.0$/, '')}</span>
-              <Star size={11} className="fill-amber-400 stroke-amber-400" />
-              <span className="opacity-70 text-[10px]">
-                ({Number(book.reviewCount).toLocaleString()})
-              </span>
-            </div>
-          )}
+          {/* Rating Badge */}
+          {(() => {
+            const { rating, reviewCount } = getBookRating(book);
+            return (
+              <div className="inline-flex items-center gap-1 bg-black text-white text-xs font-bold px-2 py-0.5 rounded w-fit mb-3">
+                <span>{rating}</span>
+                <Star size={11} className="fill-amber-400 stroke-amber-400" />
+                <span className="opacity-70 text-[10px]">
+                  ({reviewCount.toLocaleString()})
+                </span>
+              </div>
+            );
+          })()}
 
           {/* Pricing */}
           <div className="mt-auto flex items-baseline gap-2 pt-2 border-t border-gray-100">

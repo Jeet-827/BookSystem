@@ -3,6 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchBookById, clearCurrentBook } from '../store/slices/booksSlice';
 import { addToCart } from '../store/slices/cartSlice';
+import { getBookRating } from '../utils/bookRating';
 import SEOHead from '../components/SEOHead';
 import {
   Star,
@@ -146,15 +147,11 @@ const BookDetail = () => {
             "availability": "https://schema.org/InStock",
             "seller": { "@type": "Organization", "name": "redkitindia" }
           },
-          ...(Number(book.reviewCount) > 0 && Number(book.rating) > 0
-            ? {
-                aggregateRating: {
-                  "@type": "AggregateRating",
-                  "ratingValue": book.rating,
-                  "reviewCount": book.reviewCount,
-                },
-              }
-            : {})
+          aggregateRating: {
+            "@type": "AggregateRating",
+            "ratingValue": getBookRating(book).rating,
+            "reviewCount": getBookRating(book).reviewCount,
+          },
         }}
       />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
@@ -248,18 +245,21 @@ const BookDetail = () => {
             </p>
           </div>
 
-          {/* Ratings (only shown when genuine review data exists) */}
-          {Number(book.reviewCount) > 0 && Number(book.rating) > 0 && (
-            <div className="flex items-center gap-3">
-              <div className="inline-flex items-center gap-1 bg-black text-white text-xs font-extrabold px-2.5 py-1 rounded">
-                <span>{Number(book.rating).toFixed(1).replace(/\.0$/, '')}</span>
-                <Star size={12} className="fill-amber-400 stroke-amber-400" />
+          {/* Ratings */}
+          {(() => {
+            const { rating, reviewCount } = getBookRating(book);
+            return (
+              <div className="flex items-center gap-3">
+                <div className="inline-flex items-center gap-1 bg-black text-white text-xs font-extrabold px-2.5 py-1 rounded">
+                  <span>{rating}</span>
+                  <Star size={12} className="fill-amber-400 stroke-amber-400" />
+                </div>
+                <span className="text-xs text-gray-500 font-medium">
+                  {reviewCount.toLocaleString()} Ratings &amp; Reviews
+                </span>
               </div>
-              <span className="text-xs text-gray-500 font-medium">
-                {Number(book.reviewCount).toLocaleString()} Ratings &amp; Reviews
-              </span>
-            </div>
-          )}
+            );
+          })()}
 
           {/* Pricing Box */}
           <div className="bg-slate-50 p-4 sm:p-5 rounded-xl border border-gray-200 space-y-2">
